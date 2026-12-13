@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P2P SHOT</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;900&family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div id="home">
+<header><h1>P2P SHOT</h1><p>8ボール / 9ボール</p><canvas id="hero" width="1600" height="1000"></canvas></header>
+<nav id="lobby">
+<button class="item" data-m="cpu" style="--c:#2563d9"><i><em>1</em></i><span><b>CPUと対戦</b><small>ひとりで腕試し</small></span></button>
+<button class="item" data-m="net" style="--c:#f2b51b"><i><em>2</em></i><span><b>友だちと対戦</b><small>合言葉で部屋を作る</small></span></button>
+<button class="item" data-m="local" style="--c:#d93a32"><i><em>3</em></i><span><b>2人で対戦</b><small>1台を交代で使う</small></span></button>
+<button class="item" data-m="practice" style="--c:#7a3fb8"><i><em>4</em></i><span><b>練習</b><small>好きなだけ打つ</small></span></button>
+<div class="join"><input id="join" maxlength="8" placeholder="合言葉を入力"><button id="joinBtn">参加</button></div>
+<div id="status"></div>
+<div id="record"></div>
+</nav>
+</div>
+<div id="panel" hidden><div class="sheet"><h2 id="ptitle"></h2>
+<fieldset id="gameRow"><legend>ルール</legend><label><input type="radio" name="game" value="8" checked><span>8ボール</span></label><label><input type="radio" name="game" value="9"><span>9ボール</span></label></fieldset>
+<fieldset id="callRow"><legend>8番のポケット指定</legend><label><input type="radio" name="call" value="1" checked><span>あり</span></label><label><input type="radio" name="call" value=""><span>なし</span></label></fieldset>
+<fieldset id="timeRow"><legend>制限時間</legend><label><input type="radio" name="tmode" value="none"><span>なし</span></label><label><input type="radio" name="tmode" value="shot" checked><span>ショットごと</span></label><label><input type="radio" name="tmode" value="total"><span>持ち時間(全体)</span></label></fieldset>
+<fieldset id="secRow"><legend>1打の時間</legend><label><input type="radio" name="sec" value="15"><span>15秒</span></label><label><input type="radio" name="sec" value="30" checked><span>30秒</span></label><label><input type="radio" name="sec" value="60"><span>60秒</span></label></fieldset>
+<fieldset id="minRow"><legend>1人の持ち時間</legend><label><input type="radio" name="min" value="180"><span>3分</span></label><label><input type="radio" name="min" value="300" checked><span>5分</span></label><label><input type="radio" name="min" value="600"><span>10分</span></label></fieldset>
+<fieldset id="levelRow"><legend>CPUの強さ</legend><label><input type="radio" name="level" value="0.05"><span>弱い</span></label><label><input type="radio" name="level" value="0.018" checked><span>普通</span></label><label><input type="radio" name="level" value="0.003"><span>強い</span></label></fieldset>
+<fieldset id="passRow"><legend>合言葉(英数字4〜8文字)</legend><input id="pass" maxlength="8"></fieldset>
+<div id="code"></div><div id="pmsg"></div>
+<div class="foot"><button id="back">戻る</button><button id="go">ゲーム開始</button></div>
+</div></div>
+<div id="game" hidden><div id="stage"><div id="grid">
+  <div id="hud">
+    <div class="card" id="p0"><b></b><div class="slots"></div></div>
+    <div style="align-self:center;text-align:center"><div id="msg"></div><b id="timer"></b></div>
+    <div class="card" id="p1"><b></b><div class="slots"></div></div>
+  </div>
+  <div class="side">パワー<div class="track" id="power"><div id="fill"></div></div>引いて離す</div>
+  <canvas id="c" width="880" height="480"></canvas>
+  <div class="side">微調整<div class="track" id="wheel"></div><button id="undo" hidden>1打戻す</button><button id="rack" hidden>並べ直す</button><button id="replayBtn" hidden>再生を止める</button><button id="spin">回転なし</button><button id="quit">退出</button></div>
+</div><div id="result" hidden><h2 id="winner"></h2><button id="again">もう一度遊ぶ</button><button id="watch">試合のリプレイを見る</button><button id="leave">ホームへ</button></div></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
