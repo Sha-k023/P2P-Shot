@@ -288,13 +288,23 @@ function record(){
   const k=mode==='cpu'?'cpu'+cfg.level:'net';
   const won=S.winner===(mode==='cpu'?0:me);
   (stats[k]=stats[k]||[0,0])[won?0:1]++;
-  if(won){money+=10;try{localStorage.setItem('billiards-money',money)}catch(e){}}
+  if(won){
+    try{money=+localStorage.getItem('billiards-money')||0}catch(e){} /* 別タブで増えた分も反映 */
+    money+=10;
+    try{localStorage.setItem('billiards-money',money)}catch(e){}
+  }
   try{localStorage.setItem('billiards-stats',JSON.stringify(stats))}catch(e){}
 }
 showStats();
+/* 通信対戦で打っている途中なら最後まで計算して、戦績と10$を確定する */
+function settle(){
+  if(mode!=='net'||replay||!moving)return;
+  while(moving)step();
+  record();
+}
 function receive(m){
   if(m.t==='cue'){peerCue=Object.hasOwn(CUES,m.id)?m.id:'q-classic';return}
-  if(m.t!=='aim')endReplay();
+  if(m.t!=='aim'){settle();endReplay()}
   if(m.t==='new'&&!m.s.shots&&m.s.winner===null)history_=[];
   else if(replay)return;
   if(m.t==='shot'){S=m.s;fire(m.vx,m.vy,m.sp)}
@@ -310,7 +320,7 @@ function setup(c){
     if(me===0){S=fresh(cfg.game,cfg.limit,cfg.call,cfg.tmode,cfg.max);send({t:'new',s:S})}
   });
   c.on('data',receive);
-  c.on('close',()=>{mode=null;conn=null;say('相手との接続が切れました。ページを再読み込みしてください。')});
+  c.on('close',()=>{settle();mode=null;conn=null;say('相手との接続が切れました。ページを再読み込みしてください。')});
 }
 function start(isHost,code){
   if(!window.Peer)return say('通信ライブラリを読み込めません。ネット接続を確認してください。');
@@ -345,13 +355,14 @@ $('frameTab').onclick=()=>openShelf('frame');
 $('bgTab').onclick=()=>openShelf('bg');
 $('cueTab').onclick=()=>openShelf('cue');
 $('wearTab').onclick=()=>openShelf('wear');
-$('shopBtn').onclick=()=>{closeShelf();$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
+$('shopBtn').onclick=()=>{closeShelf();showPicks();$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
 $('shopBack').onclick=()=>{$('shop').hidden=true;$('home').hidden=false;repaint();hero()};
 $('back').onclick=()=>{if(peer)peer.destroy();peer=null;$('code').textContent='';say('');panel(false)};
 $('go').onclick=()=>{
   cfg.game=+val('game');cfg.tmode=val('tmode');cfg.limit=cfg.tmode==='total'?+val('min'):+val('sec');cfg.call=!!val('call');cfg.level=+val('level');cfg.max=+val('cue');
   if(cfg.mode==='net'){
     const code=$('pass').value.trim().toUpperCase();
+    if(Object.hasOwn(GIFTS,code))return say('その言葉は合言葉に使えません。別の合言葉にしてください。');
     return /^[A-Z0-9]{4,8}$/.test(code)?start(true,code):say('合言葉は英数字4〜8文字にしてください。');
   }
   if(peer)peer.destroy();
@@ -400,18 +411,24 @@ function cpu(){
     setTimeout(()=>{thinking=false;if(S===state&&S.winner===null){snd(900,v/20);fire(Math.cos(a)*v,Math.sin(a)*v,0)}},900);
   },700);
 }
+/* 合言葉欄に入力すると、1回だけお金がもらえるコード(使用済みはブラウザに保存) */
+const GIFTS={P2PSHOT:50,PEERSHOT:30};
+let usedGifts={};
+function redeem(code){
+  try{Object.assign(usedGifts,JSON.parse(localStorage.getItem('billiards-gifts')))}catch(e){}
+  $('join').value='';
+  if(usedGifts[code])return say('このコードは使用済みです');
+  usedGifts[code]=true;
+  try{money=+localStorage.getItem('billiards-money')||0}catch(e){}
+  money+=GIFTS[code];
+  try{localStorage.setItem('billiards-money',money);localStorage.setItem('billiards-gifts',JSON.stringify(usedGifts))}catch(e){}
+  say(GIFTS[code]+'$を入手しました(所持金 '+money+'$)');
+}
 $('joinBtn').onclick=()=>{
   const code=$('join').value.trim().toUpperCase();
+  if(Object.hasOwn(GIFTS,code))return redeem(code);
   code.length>=4?start(false,code):say('4〜8文字の合言葉を入力してください。');
 };
-/* ===== テスト用ここから(不要になったら「ここまで」の行まで削除) ===== */
-const joinNormal=$('joinBtn').onclick;
-$('joinBtn').onclick=()=>{
-  if($('join').value.trim().toUpperCase()!=='')return joinNormal(); /* 合言葉が空欄のまま「参加」を押すと10$ */
-  money+=10;try{localStorage.setItem('billiards-money',money)}catch(e){}
-  $('join').value='';say('テスト用:10$を追加しました(所持金 '+money+'$)');
-};
-/* ===== テスト用ここまで ===== */
 $('again').onclick=()=>{shown='';const lk=S.look;S=fresh(S.game,S.limit,S.callRule,S.tmode,S.max);if(lk)S.look=lk;history_=[];send({t:'new',s:S})};
 
 function circle(x,y,r,f,c=g){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
@@ -658,7 +675,27 @@ $('toShop').onclick=()=>{
   openShelf(part==='use'?'buy':part==='frame'?'frame':part==='bg'?'bg':'cue');
   turn=items.findIndex(g=>g[0]===id);renderShelf();
 };
+/* ショップを開いた直後の画面:全商品からランダムに6つ並べる。押すとその商品の棚へ移動する */
+function showPicks(){
+  const all=[['buy',GOODS],['frame',FRAME_GOODS],['bg',BG_GOODS],['cue',CUE_GOODS]].flatMap(([t,list])=>list.map(g=>[t,...g]));
+  $('picks').replaceChildren(...shuffle(all).slice(0,6).map(([t,id,name,price])=>{
+    const b=document.createElement('button'),el=document.createElement('canvas'),n=document.createElement('b'),p=document.createElement('small');
+    b.className='pick';el.width=1760;el.height=960;
+    if(isBg(id))paintBg(el,id);
+    else if(isCue(id))paintCue(el,id);
+    else{
+      const fr=FRAMES[isFrame(id)?id:skin.frame];
+      paintTable(el,CLOTH[isFrame(id)?skin.use:id],fr);el.style.borderRadius=fr.sharp?'0':'';
+    }
+    n.textContent=name;p.textContent=skin[id]?'購入済み':price+'$';
+    b.append(el,n,p);
+    b.onclick=()=>{openShelf(t);turn=items.findIndex(g=>g[0]===id);renderShelf()};
+    return b;
+  }));
+  $('picks').hidden=false;
+}
 function openShelf(name){
+  $('picks').hidden=true;
   cancelAnimationFrame(anim);tab=name;applyBg(skin.bg);
   for(const k in slideCache)delete slideCache[k]; /* 組み合わせが変わるので描き直す */
   items=tab==='buy'?GOODS:tab==='frame'?FRAME_GOODS:tab==='bg'?BG_GOODS:tab==='cue'?CUE_GOODS:[['green','緑のボード'],...GOODS.filter(g=>skin[g[0]]),['f-classic','クラシック木枠'],...FRAME_GOODS.filter(g=>skin[g[0]])];
@@ -878,7 +915,7 @@ function hud(){
       return'<i style="background:'+(n>8?'linear-gradient(#fff 22%,'+col+' 22% 78%,#fff 78%)':col)+'"><span style="background:#fff;border-radius:50%;padding:0 .2cqw">'+n+'</span></i>';
     }).join('');
   }
-  $('winner').textContent=S.winner===null?'':name(S.winner)+'の勝ち';
+  $('winner').textContent=S.winner===null?'':name(S.winner)+'の勝ち'+((mode==='cpu'&&S.winner===0)||(mode==='net'&&S.winner===me)?'(+10$)':'');
   say(S.winner!==null?name(S.winner)+'の勝ち!':(mode==='practice'?'':name(S.turn)+'の番 — ')+S.note+(S.game===9&&mode!=='practice'?' / 次は'+lowest()+'番':''));
 }
 let last=performance.now(),acc=0;
