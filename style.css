@@ -85,15 +85,15 @@ header p{margin:4px 0}
 #shopBack,#money{background:none;box-shadow:none;border:1px solid #b8975a66;border-radius:2px;color:#d9c292;font:500 .85rem "Shippori Mincho",serif;letter-spacing:.08em;padding:7px 14px}
 #shopBack:hover{background:#b8975a22}
 /* ヘッダーの項目とコスチューム画面 */
-:is(#tableTab,#frameTab,#wearTab){background:none;box-shadow:none;border:0;border-bottom:1px solid #b8975a;border-radius:0;color:#d9c292;font:500 .9rem "Shippori Mincho",serif;letter-spacing:.2em;padding:4px 10px}
-:is(#tableTab,#frameTab,#wearTab):hover{background:#b8975a22}
+:is(#tableTab,#frameTab,#bgTab,#cueTab,#wearTab){background:none;box-shadow:none;border:0;border-bottom:1px solid #b8975a;border-radius:0;color:#d9c292;font:500 .9rem "Shippori Mincho",serif;letter-spacing:.2em;padding:4px 10px}
+:is(#tableTab,#frameTab,#bgTab,#cueTab,#wearTab):hover{background:#b8975a22}
 /* ヘッダーは1段:ショップの文字の隣に項目を置く */
 #shop header .title{display:flex;align-items:center;gap:18px;white-space:nowrap}
 #shop header{padding-block:8px}
-:is(#tableTab,#frameTab,#wearTab){letter-spacing:.1em}
-@media (max-width:480px){#shop header{padding-inline:8px}#shop header .title{gap:8px}#shop h2{font-size:1rem;letter-spacing:.05em;padding-left:0}#shopBack,#money,:is(#tableTab,#frameTab,#wearTab){font-size:.75rem;padding-inline:6px;letter-spacing:0}}
+:is(#tableTab,#frameTab,#bgTab,#cueTab,#wearTab){letter-spacing:.1em}
+@media (max-width:480px){#shop header{padding-inline:8px}#shop header .title{gap:8px}#shop h2{font-size:1rem;letter-spacing:.05em;padding-left:0}#shopBack,#money,:is(#tableTab,#frameTab,#bgTab,#cueTab,#wearTab){font-size:.75rem;padding-inline:6px;letter-spacing:0}}
 /* 商品は奥行きのある輪に並べ、回して選ぶ */
-:is(#tableTab,#frameTab,#wearTab).on{color:#fff3d0;border-bottom-width:3px}
+:is(#tableTab,#frameTab,#bgTab,#cueTab,#wearTab).on{color:#fff3d0;border-bottom-width:3px}
 .shelf{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:8px}
 .car{position:relative;width:100vw;perspective:1900px;padding:2rem 0 2.5rem;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;
   -webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}
@@ -155,3 +155,12 @@ main:has(#dress:not([hidden])){max-width:1160px}
 #toShop{margin-top:16px;border-radius:6px}
 @media (max-width:720px) and (orientation:portrait){#dress{grid-template-columns:1fr;gap:20px;padding-top:24px}.view{padding:0}#dress aside{padding:16px 0 0;border-left:0;border-top:1px solid #ffffff1a}#rows .row{min-height:56px}}
 @media (max-height:480px){#dress{padding-top:10px;gap:20px}.view p{margin-top:8px}#dress aside{padding-left:16px}#atitle{margin:0 0 4px}#rows .row{min-height:38px}#toShop{margin-top:6px}}
+
+/* ショップ(ボード・フレーム):棚を残り高さの中央に置き、台を大きくする */
+.shelf{flex:1;justify-content:center;padding-top:0}
+.ring{width:min(60rem,70vw,max(240px,(100dvh - 290px)*1.833))}
+
+/* タブが増えたので、狭い画面でも「戻る」が折り返さないようにする */
+#shopBack,#money{white-space:nowrap}
+@media (max-width:720px){#shop header{grid-template-columns:auto 1fr auto;gap:8px}#shop header .title{justify-self:center;gap:10px;min-width:0}}
+@media (max-width:720px){#shop header .title{flex-wrap:wrap;justify-content:center;gap:4px 10px}#shop h2{display:none}}
