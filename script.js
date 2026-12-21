@@ -20,8 +20,8 @@ function legal(n){
   const own=S.group[S.turn];
   return own?(left(own)?type(n)===own:n===8):n!==8;
 }
-function spot(b){
-  b.out=false;b.x=580;b.y=200;
+function spot(b,x=580,y=200){
+  b.out=false;b.x=x;b.y=y;
   while(S.balls.some(o=>o!==b&&!o.out&&Math.hypot(o.x-b.x,o.y-b.y)<2*R))b.x+=2;
 }
 const type=n=>n===0||n===8?null:n<8?'solid':'stripe';
@@ -96,7 +96,7 @@ function resolve(){
   moving=false;
   const p=S.turn,o=1-p,cue=S.balls[0],eight=S.balls.find(b=>b.n===8),objsAll=shot.potted.filter(n=>n);
   if(mode==='practice'){
-    if(cue.out){cue.x=200;cue.y=200;spot(cue);cue.x=Math.min(cue.x,W-R)}
+    if(cue.out)spot(cue,200,200);
     S.inHand=true;S.breaking=false;S.note=objsAll.length?'ナイスショット':'手球はドラッグで移動できます';return;
   }
   if(S.game===9){
@@ -107,7 +107,7 @@ function resolve(){
     }
     const keep=!foul&&objsAll.length>0;
     S.breaking=false;S.inHand=foul;
-    if(cue.out){cue.out=false;cue.x=200;cue.y=200}
+    if(cue.out)spot(cue,200,200);
     if(!keep)S.turn=o;
     S.note=foul?'ファウル!手球を自由に置けます':keep?'続けて打てます':'交代';return;
   }
@@ -131,7 +131,7 @@ function resolve(){
   const keep=!foul&&objs.some(n=>!S.group[p]||type(n)===S.group[p]);
   S.breaking=false;
   S.inHand=foul;
-  if(cue.out){cue.out=false;cue.x=200;cue.y=200}
+  if(cue.out)spot(cue,200,200);
   if(!keep)S.turn=o;
   S.note=foul?'ファウル!手球を自由に置けます':keep?'ポケット成功、続けて打てます':'交代';
 }
@@ -174,7 +174,7 @@ function dragger(el,down,move,up){
   el.onpointercancel=()=>{drag=null;pow=0};
 }
 function shoot(){
-  const v=pow*MAX;pow=0;
+  const v=pow*(S.max||MAX);pow=0;
   if(v<.5||!myTurn())return share(true);
   if(needCall()&&S.call==null)return say('先に8番を落とすポケットをタップしてください');
   const vx=Math.cos(ang)*v,vy=Math.sin(ang)*v;
@@ -213,7 +213,7 @@ $('spin').onclick=()=>{spin=spin===0?1:spin===1?-1:0;$('spin').textContent=['引
 $('quit').onclick=()=>location.reload();
 
 const needCall=()=>!!(S.callRule&&S.game===8&&mode!=='practice'&&S.group[S.turn]&&!left(S.group[S.turn]));
-const fresh=(game,limit,callRule,tmode)=>Object.assign(newState(game),{limit,callRule,tmode,bank:[limit,limit],call:null,shots:0});
+const fresh=(game,limit,callRule,tmode,max=MAX)=>Object.assign(newState(game),{limit,callRule,tmode,max,bank:[limit,limit],call:null,shots:0});
 let replay=null,history_=[],clock={id:'',end:0},prev=Date.now();
 function endReplay(){
   if(!replay)return;
@@ -282,7 +282,7 @@ function setup(c){
   conn=c;
   c.on('open',()=>{
     mode='net';$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('code').textContent='';
-    if(me===0){S=fresh(cfg.game,cfg.limit,cfg.call,cfg.tmode);send({t:'new',s:S})}
+    if(me===0){S=fresh(cfg.game,cfg.limit,cfg.call,cfg.tmode,cfg.max);send({t:'new',s:S})}
   });
   c.on('data',receive);
   c.on('close',()=>{mode=null;conn=null;say('相手との接続が切れました。ページを再読み込みしてください。')});
@@ -298,7 +298,7 @@ function start(isHost,code){
     else setup(peer.connect('bld8ball-'+code,{reliable:true}));
   });
   peer.on('connection',c=>{if(conn){c.close();return}setup(c)});
-  peer.on('error',e=>say(e.type==='unavailable-id'?'その合言葉は使用中です。別の合言葉にしてください。':e.type==='peer-unavailable'?'その合言葉の部屋がありません。確認してもう一度「参加する」を押してください。':'接続できません('+e.type+')。もう一度お試しください。'));
+  peer.on('error',e=>say(e.type==='unavailable-id'?'その合言葉は使用中です。別の合言葉にしてください。':e.type==='peer-unavailable'?'その合言葉の部屋がありません。確認してもう一度「参加」を押してください。':'接続できません('+e.type+')。もう一度お試しください。'));
 }
 let cfg={mode:'net',game:8,level:.018},past=[],thinking=false;
 const val=n=>document.querySelector('input[name='+n+']:checked').value;
@@ -314,18 +314,18 @@ for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
 };
 $('back').onclick=()=>{if(peer)peer.destroy();peer=null;$('code').textContent='';say('');panel(false)};
 $('go').onclick=()=>{
-  cfg.game=+val('game');cfg.tmode=val('tmode');cfg.limit=cfg.tmode==='total'?+val('min'):+val('sec');cfg.call=!!val('call');cfg.level=+val('level');
+  cfg.game=+val('game');cfg.tmode=val('tmode');cfg.limit=cfg.tmode==='total'?+val('min'):+val('sec');cfg.call=!!val('call');cfg.level=+val('level');cfg.max=+val('cue');
   if(cfg.mode==='net'){
     const code=$('pass').value.trim().toUpperCase();
     return /^[A-Z0-9]{4,8}$/.test(code)?start(true,code):say('合言葉は英数字4〜8文字にしてください。');
   }
   if(peer)peer.destroy();
-  mode=cfg.mode;me=0;S=fresh(cfg.game,cfg.limit,cfg.call,cfg.tmode);
+  mode=cfg.mode;me=0;S=fresh(cfg.game,cfg.limit,cfg.call,cfg.tmode,cfg.max);
   if(mode==='practice'){S.inHand=true;S.note='手球はドラッグで移動できます';$('undo').hidden=$('rack').hidden=false;$('p1').style.visibility='hidden'}
   $('game').hidden=false;document.body.classList.add('playing');
 };
 $('undo').onclick=()=>{if(!moving&&past.length){S=JSON.parse(past.pop());shown=''}};
-$('rack').onclick=()=>{moving=false;past=[];S=newState(S.game);S.inHand=true;shown=''};
+$('rack').onclick=()=>{moving=false;past=[];const max=S.max;S=newState(S.game);S.max=max;S.inHand=true;shown=''};
 /* CPU:狙える球とポケットの組を採点して打つ */
 function clear(ax,ay,bx,by,skip){
   const ex=bx-ax,ey=by-ay,l=ex*ex+ey*ey||1;
@@ -351,7 +351,7 @@ function plan(){
     if(!best||score>best.score)best={score,pocket:POCKETS.findIndex(q=>q[0]===px&&q[1]===py),cx,cy,x:gx,y:gy,v:Math.min(17,6+(d1+d2/cut)/70)};
   }
   if(!best){const b=targets[0];best={cx:c.x,cy:c.y,x:b.x,y:b.y,v:11}}
-  if(S.breaking)best={cx:c.x,cy:c.y,x:580,y:200,v:19};
+  if(S.breaking)best={cx:c.x,cy:c.y,x:580,y:200,v:S.max*.95};
   return best;
 }
 function cpu(){
@@ -359,17 +359,17 @@ function cpu(){
   thinking=true;const state=S;
   setTimeout(()=>{
     if(S!==state){thinking=false;return}
-    const q=plan(),c=S.balls[0];c.x=q.cx;c.y=q.cy;if(needCall())S.call=q.pocket||0;
+    const q=plan(),c=S.balls[0],v=Math.min(q.v,S.max);c.x=q.cx;c.y=q.cy;if(needCall())S.call=q.pocket||0;
     const a=Math.atan2(q.y-c.y,q.x-c.x)+(Math.random()+Math.random()-1)*cfg.level*(S.breaking?.3:1.6);
-    remoteAim={ux:Math.cos(a),uy:Math.sin(a),pow:q.v/MAX};
-    setTimeout(()=>{thinking=false;if(S===state){snd(900,q.v/20);fire(Math.cos(a)*q.v,Math.sin(a)*q.v,0)}},900);
+    remoteAim={ux:Math.cos(a),uy:Math.sin(a),pow:v/S.max};
+    setTimeout(()=>{thinking=false;if(S===state){snd(900,v/20);fire(Math.cos(a)*v,Math.sin(a)*v,0)}},900);
   },700);
 }
 $('joinBtn').onclick=()=>{
   const code=$('join').value.trim().toUpperCase();
   code.length>=4?start(false,code):say('4〜8文字の合言葉を入力してください。');
 };
-$('again').onclick=()=>{shown='';S=fresh(S.game,S.limit,S.callRule,S.tmode);history_=[];send({t:'new',s:S})};
+$('again').onclick=()=>{shown='';S=fresh(S.game,S.limit,S.callRule,S.tmode,S.max);history_=[];send({t:'new',s:S})};
 
 function circle(x,y,r,f,c=g){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 function poly(c,f,pts){c.fillStyle=f;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.fill()}
