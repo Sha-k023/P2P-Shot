@@ -324,7 +324,9 @@ for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
   $('pass').value=Math.random().toString(36).slice(2,6).padEnd(4,'X').toUpperCase();
   panel(true);rows();
 };
-$('shopBtn').onclick=()=>{$('money').textContent='所持金:'+money+'$';$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
+$('tableTab').onclick=()=>openShelf('buy');
+$('wearTab').onclick=()=>openShelf('wear');
+$('shopBtn').onclick=()=>{closeShelf();$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
 $('shopBack').onclick=()=>{$('shop').hidden=true;$('home').hidden=false;hero()};
 $('back').onclick=()=>{if(peer)peer.destroy();peer=null;$('code').textContent='';say('');panel(false)};
 $('go').onclick=()=>{
@@ -386,7 +388,7 @@ $('joinBtn').onclick=()=>{
 /* ===== テスト用ここから(不要になったら「ここまで」の行まで削除) ===== */
 const joinNormal=$('joinBtn').onclick;
 $('joinBtn').onclick=()=>{
-  if($('join').value.trim().toUpperCase()!=='PMQD')return joinNormal();
+  if($('join').value.trim().toUpperCase()!=='')return joinNormal(); /* 合言葉が空欄のまま「参加」を押すと10$ */
   money+=10;try{localStorage.setItem('billiards-money',money)}catch(e){}
   $('join').value='';say('テスト用:10$を追加しました(所持金 '+money+'$)');
 };
@@ -398,8 +400,15 @@ function poly(c,f,pts){c.fillStyle=f;c.beginPath();pts.forEach((p,i)=>i?c.lineTo
 function line(a,b,c,d,col,w){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
 cv.width=1760;cv.height=960;g.scale(2,2);
 const table=document.createElement('canvas');table.width=1760;table.height=960;
-(function(){
-  const t=table.getContext('2d');t.scale(2,2);
+/* 台のラシャの色。買った状態と使用中の色はブラウザに保存する */
+const CLOTH={green:{felt:['#2fae68','#178a4c','#0a5530'],rail:['#063a20','#147a43','#35b06c'],edge:'#8ff0b866'},
+  blue:{felt:['#3b8fd9','#1b66ae','#0b3a6b'],rail:['#06223f','#14559a','#3a8ad0'],edge:'#9fd0ff66'},
+  emerald:{felt:['#0d6b52','#054636','#02231b'],rail:['#011a13','#06503c','#14806a'],edge:'#6fd8b855'},
+  red:{felt:['#c8404a','#9c1f2b','#5a0b14'],rail:['#3a060c','#851824','#c04450'],edge:'#ffb0b866'}};
+let skin={use:'green'}; /* 買った色は skin.blue のように true になる */
+try{skin=Object.assign(skin,JSON.parse(localStorage.getItem('billiards-skin')))}catch(e){}
+function paintTable(target,cloth){
+  const t=target.getContext('2d');t.setTransform(2,0,0,2,0,0);t.clearRect(0,0,880,480);
   const grad=(f,stops)=>{stops.forEach((c,i)=>f.addColorStop(i/(stops.length-1),c));return f};
   const box=(x,y,w,h,r,f)=>{t.fillStyle=f;t.beginPath();t.roundRect(x,y,w,h,r);t.fill()};
   box(0,0,880,480,14,grad(t.createLinearGradient(0,0,0,480),['#a96a3e','#4a2210','#5c2d16','#2a1107']));
@@ -414,7 +423,7 @@ const table=document.createElement('canvas');table.width=1760;table.height=960;
   box(3,3,874,474,12,'#0000');t.strokeStyle='#ffd9a855';t.lineWidth=2;t.stroke();
   t.translate(M,M);
   box(-17,-17,834,434,8,'#150a04');
-  box(-13,-13,826,426,4,grad(t.createRadialGradient(400,190,20,400,200,470),['#2fae68','#178a4c','#0a5530']));
+  box(-13,-13,826,426,4,grad(t.createRadialGradient(400,190,20,400,200,470),cloth.felt));
   /* ラシャの質感 */
   const n=document.createElement('canvas');n.width=n.height=128;
   const nc=n.getContext('2d');
@@ -422,8 +431,8 @@ const table=document.createElement('canvas');table.width=1760;table.height=960;
   t.fillStyle=t.createPattern(n,'repeat');t.fillRect(-13,-13,826,426);
   /* クッション(外側が暗く、縁が明るい) */
   const rail=(x0,y0,x1,y1,pts)=>{
-    poly(t,grad(t.createLinearGradient(x0,y0,x1,y1),['#063a20','#147a43','#35b06c']),pts);
-    t.strokeStyle='#8ff0b866';t.lineWidth=1;t.beginPath();t.moveTo(...pts[1]);t.lineTo(...pts[2]);t.stroke();
+    poly(t,grad(t.createLinearGradient(x0,y0,x1,y1),cloth.rail),pts);
+    t.strokeStyle=cloth.edge;t.lineWidth=1;t.beginPath();t.moveTo(...pts[1]);t.lineTo(...pts[2]);t.stroke();
   };
   for(const x of [0,400]){
     rail(0,-13,0,0,[[x+20,-13],[x+34,0],[x+366,0],[x+380,-13]]);
@@ -447,7 +456,106 @@ const table=document.createElement('canvas');table.width=1760;table.height=960;
   }
   /* 照明 */
   box(-M,-M,880,480,14,grad(t.createRadialGradient(400,170,60,400,200,540),['#fff6d81c','#0000','#0007']));
-})();
+}
+paintTable(table,CLOTH[skin.use]||CLOTH.green);
+/* ショップ:「ビリヤード台」で買い、「コスチューム」で使う台を選ぶ。商品を増やすときは GOODS と CLOTH に足す */
+const GOODS=[['blue','青いボード',50],['emerald','ダークエメラルドグリーンのボード',100],['red','赤いボード',150]];
+const slideCache={};
+function slide(id){
+  let el=slideCache[id];
+  if(!el){
+    el=slideCache[id]=document.createElement('canvas');el.className='slide';el.width=1760;el.height=960;paintTable(el,CLOTH[id]);
+    el.onclick=()=>{if(!dragMoved)turnTo(Math.round(turn)+wrap(items.findIndex(g=>g[0]===id)-Math.round(turn)))};
+  }
+  return el;
+}
+let tab='buy',items=[],turn=0,anim=0,grab=null,dragMoved=false,wheelAt=0;
+const wrap=d=>{const n=items.length;d=((d%n)+n)%n;return d>n/2?d-n:d};
+const current=()=>items[((Math.round(turn)%items.length)+items.length)%items.length];
+/* 商品を奥行きのある輪に並べる。正面が選択中 */
+function renderShelf(){
+  const rx=$('ring').clientWidth*.78,step=2*Math.PI/Math.max(items.length,3);
+  items.forEach(([id],k)=>{
+    const t=wrap(k-turn)*step,c=(Math.cos(t)+1)/2,el=slide(id);
+    el.style.transform='translate3d('+Math.sin(t)*rx+'px,0,'+(Math.cos(t)-1)*190+'px) rotateY('+(-Math.sin(t)*34)+'deg) scale('+(.6+.4*c)+')';
+    el.style.opacity=.18+.82*Math.pow(c,.7);el.style.zIndex=Math.round(c*100);
+    el.style.filter=c>.97?'none':'brightness('+(.55+.45*c)+')';
+  });
+  showItem();
+}
+function showItem(){
+  $('money').textContent='所持金:'+money+'$';
+  if($('shelf').hidden)return;
+  const [id,name,price]=current(),b=$('itemBtn');
+  $('itemName').textContent=name;
+  if(tab==='buy'){
+    b.textContent=skin[id]?'購入済み':price+'$で購入';b.disabled=!!skin[id]||money<price;
+    $('itemNote').textContent=skin[id]?'「コスチューム」で使えます':money<price?'あと'+(price-money)+'$必要です':'';
+  }else{
+    b.textContent=skin.use===id?'使用中':'この台を使う';b.disabled=skin.use===id;
+    $('itemNote').textContent=items.length<2?'「ビリヤード台」で買うと増えます':'';
+  }
+}
+function turnTo(target){
+  cancelAnimationFrame(anim);
+  const from=turn,t0=performance.now();
+  const go=now=>{
+    const p=Math.max(0,Math.min(1,(now-t0)/650));
+    turn=from+(target-from)*(1-Math.pow(1-p,3));renderShelf();
+    if(p<1)anim=requestAnimationFrame(go);
+  };
+  anim=requestAnimationFrame(go);
+}
+const turnBy=d=>{if(items.length>1)turnTo(Math.round(turn)+d)};
+function openShelf(name){
+  cancelAnimationFrame(anim);tab=name;
+  items=tab==='buy'?GOODS:[['green','緑のボード'],...GOODS.filter(g=>skin[g[0]])];
+  turn=tab==='wear'?Math.max(0,items.findIndex(g=>g[0]===skin.use)):0;
+  $('ring').replaceChildren(...items.map(g=>slide(g[0])));
+  $('shelf').hidden=false;$('prev').hidden=$('next').hidden=items.length<2;
+  for(const [t,v] of [['tableTab','buy'],['wearTab','wear']])$(t).classList.toggle('on',v===tab);
+  renderShelf();
+}
+function closeShelf(){
+  cancelAnimationFrame(anim);$('shelf').hidden=true;
+  for(const t of ['tableTab','wearTab'])$(t).classList.remove('on');
+  showItem();
+}
+$('itemBtn').onclick=()=>{
+  const [id,,price]=current();
+  if(tab==='buy'){
+    if(skin[id]||money<price)return;
+    money-=price;skin[id]=true;
+    try{localStorage.setItem('billiards-money',money)}catch(e){}
+  }else{skin.use=id;paintTable(table,CLOTH[id])}
+  try{localStorage.setItem('billiards-skin',JSON.stringify(skin))}catch(e){}
+  showItem();
+};
+$('prev').onclick=()=>turnBy(-1);$('next').onclick=()=>turnBy(1);
+$('car').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();turnBy(1)}if(e.key==='ArrowLeft'){e.preventDefault();turnBy(-1)}});
+$('car').addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(Date.now()-wheelAt>350){wheelAt=Date.now();turnBy(Math.sign(e.deltaY||e.deltaX))}
+},{passive:false});
+$('car').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')||(e.pointerType==='mouse'&&e.button!==0))return;
+  cancelAnimationFrame(anim);dragMoved=false;grab={x:e.clientX,turn,base:Math.round(turn),id:e.pointerId};
+});
+addEventListener('pointermove',e=>{
+  if(!grab||e.pointerId!==grab.id||items.length<2)return;
+  const dx=e.clientX-grab.x;
+  if(Math.abs(dx)>6)dragMoved=true;
+  if(dragMoved){turn=grab.turn-dx/($('ring').clientWidth*.6);renderShelf()}
+});
+function release(e){
+  if(!grab||e.pointerId!==grab.id)return;
+  const d=grab,dx=e.clientX-d.x;grab=null;
+  let target=Math.round(turn);
+  if(dragMoved&&target===d.base&&Math.abs(dx)>30)target+=dx<0?1:-1;
+  if(dragMoved||turn!==target)turnTo(target);
+}
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+addEventListener('resize',()=>{if(!$('shop').hidden&&!$('shelf').hidden)renderShelf()});
 /* 球は1画素ずつ陰影をつけ、転がった向きを保持する */
 const looks={},SZ=96;
 function look(x,y,n){
