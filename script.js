@@ -383,6 +383,14 @@ $('joinBtn').onclick=()=>{
   const code=$('join').value.trim().toUpperCase();
   code.length>=4?start(false,code):say('4〜8文字の合言葉を入力してください。');
 };
+/* ===== テスト用ここから(不要になったら「ここまで」の行まで削除) ===== */
+const joinNormal=$('joinBtn').onclick;
+$('joinBtn').onclick=()=>{
+  if($('join').value.trim().toUpperCase()!=='PMQD')return joinNormal();
+  money+=10;try{localStorage.setItem('billiards-money',money)}catch(e){}
+  $('join').value='';say('テスト用:10$を追加しました(所持金 '+money+'$)');
+};
+/* ===== テスト用ここまで ===== */
 $('again').onclick=()=>{shown='';S=fresh(S.game,S.limit,S.callRule,S.tmode,S.max);history_=[];send({t:'new',s:S})};
 
 function circle(x,y,r,f,c=g){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
