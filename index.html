@@ -10,16 +10,17 @@
 <body>
 <main>
 <div id="home">
-<header><h1>P2P SHOT</h1><p>8ボール / 9ボール</p><canvas id="hero" width="1600" height="1000"></canvas></header>
+<header><h1>P2P SHOT</h1><p>8ボール / 9ボール</p><canvas id="hero" width="1600" height="1000"></canvas>
+<div class="join"><input id="join" maxlength="8" placeholder="合言葉を入力"><button id="joinBtn">参加</button></div>
+<div id="status"></div>
+<div id="record"></div>
+</header>
 <nav id="lobby">
 <button class="item" data-m="cpu" style="--c:#2563d9"><i><em>1</em></i><span><b>CPUと対戦</b><small>ひとりで腕試し</small></span></button>
 <button class="item" data-m="net" style="--c:#f2b51b"><i><em>2</em></i><span><b>友だちと対戦</b><small>合言葉で部屋を作る</small></span></button>
 <button class="item" data-m="local" style="--c:#d93a32"><i><em>3</em></i><span><b>2人で対戦</b><small>1台を交代で使う</small></span></button>
 <button class="item" data-m="practice" style="--c:#7a3fb8"><i><em>4</em></i><span><b>練習</b><small>好きなだけ打つ</small></span></button>
 <button class="item" id="shopBtn" style="--c:#f0690c"><i><em>5</em></i><span><b>ショップ</b><small>準備中</small></span></button>
-<div class="join"><input id="join" maxlength="8" placeholder="合言葉を入力"><button id="joinBtn">参加</button></div>
-<div id="status"></div>
-<div id="record"></div>
 </nav>
 </div>
 <div id="panel" hidden><div class="sheet"><h2 id="ptitle"></h2>
@@ -34,7 +35,7 @@
 <div id="code"></div><div id="pmsg"></div>
 <div class="foot"><button id="back">戻る</button><button id="go">ゲーム開始</button></div>
 </div></div>
-<div id="shop" hidden><div class="sheet"><h2>ショップ</h2><p>現在、商品はありません。</p><div class="foot"><button id="shopBack">戻る</button></div></div></div>
+<div id="shop" hidden><header><button id="shopBack">← 戻る</button><h2>ショップ</h2></header><p>現在、商品はありません。</p></div>
 <div id="game" hidden><div id="stage"><div id="grid">
   <div id="hud">
     <div class="card" id="p0"><b></b><div class="slots"></div></div>
