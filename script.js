@@ -194,19 +194,29 @@ function behind(p){ /* 手球の後ろ方向の距離と、キューの軸から
   const c=S.balls[0],dx=p.x-c.x,dy=p.y-c.y,ux=Math.cos(ang),uy=Math.sin(ang);
   return{along:-(dx*ux+dy*uy),off:Math.abs(dx*uy-dy*ux)};
 }
+let tapHole=-1;
 dragger(cv,e=>{
-  const p=pos(e),c=S.balls[0],q=behind(p),hole=needCall()?POCKETS.findIndex(h=>Math.hypot(p.x-h[0],p.y-h[1])<34):-1;
-  if(hole>=0){S.call=hole;drag=null;shown='';share(true);return}
+  const p=pos(e),c=S.balls[0],q=behind(p);
+  /* ポケット付近は、動かさずに離したら指定。ドラッグしたら通常の操作 */
+  tapHole=needCall()?POCKETS.findIndex(h=>Math.hypot(p.x-h[0],p.y-h[1])<34):-1;
+  drag.x0=e.clientX;
   drag.move=S.inHand&&Math.hypot(p.x-c.x,p.y-c.y)<28;
   drag.cue=!drag.move&&q.along>24&&q.along<360&&q.off<22;
   drag.start=q.along;
 },e=>{
+  if(tapHole>=0){
+    if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y)<6)return;
+    tapHole=-1;
+  }
   const p=pos(e),c=S.balls[0];
   if(drag.cue){pow=Math.max(0,Math.min(1,(behind(p).along-drag.start)/150));return}
   if(!drag.move){ang=Math.atan2(p.y-c.y,p.x-c.x);return}
   const x=Math.max(R,Math.min(W-R,p.x)),y=Math.max(R,Math.min(H-R,p.y));
   if(S.balls.every(b=>b===c||b.out||Math.hypot(b.x-x,b.y-y)>2*R)){c.x=x;c.y=y}
-},()=>pow?shoot():share(true));
+},()=>{
+  if(tapHole>=0){S.call=tapHole;shown='';share(true);return}
+  pow?shoot():share(true);
+});
 dragger($('wheel'),()=>{},e=>{ang+=(e.clientY-drag.y)*.0015;$('wheel').style.backgroundPositionY=e.clientY+'px';drag.y=e.clientY},()=>share(true));
 dragger($('power'),()=>{},e=>{pow=Math.max(0,Math.min(1,(e.clientY-drag.y)/$('power').clientHeight*1.2))},shoot);
 /* マウスホイール/2本指スクロールで微調整 */
@@ -257,7 +267,8 @@ function tick(){
     rest=(clock.end-now)/1000;
     $('timer').textContent='残り'+Math.max(0,Math.ceil(rest))+'秒';
   }
-  if(rest<=0&&myTurn()){
+  const cpuOut=mode==='cpu'&&S.tmode==='total'&&S.turn===1&&!moving&&S.winner===null;
+  if(rest<=0&&(myTurn()||cpuOut)){
     if(S.tmode==='total'){S.winner=1-S.turn;S.note='持ち時間切れ'}
     else{S.turn=1-S.turn;S.inHand=true;S.call=null;S.shots++;S.note='時間切れ!手球を自由に置けます'}
     drag=null;pow=0;send({t:'new',s:S});
@@ -310,7 +321,10 @@ function start(isHost,code){
     else setup(peer.connect('bld8ball-'+code,{reliable:true}));
   });
   peer.on('connection',c=>{if(conn){c.close();return}setup(c)});
-  peer.on('error',e=>say(e.type==='unavailable-id'?'その合言葉は使用中です。別の合言葉にしてください。':e.type==='peer-unavailable'?'その合言葉の部屋がありません。確認してもう一度「参加」を押してください。':'接続できません('+e.type+')。もう一度お試しください。'));
+  peer.on('error',e=>{
+    say(e.type==='unavailable-id'?'その合言葉は使用中です。別の合言葉にしてください。':e.type==='peer-unavailable'?'その合言葉の部屋がありません。確認してもう一度「参加」を押してください。':'接続できません('+e.type+')。もう一度お試しください。');
+    if(mode!=='net'){peer.destroy();peer=null;conn=null;$('code').textContent=''}
+  });
 }
 let cfg={mode:'net',game:8,level:.018},past=[],thinking=false;
 const val=n=>document.querySelector('input[name='+n+']:checked').value;
@@ -325,6 +339,7 @@ for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
   panel(true);rows();
 };
 $('tableTab').onclick=()=>openShelf('buy');
+$('frameTab').onclick=()=>openShelf('frame');
 $('wearTab').onclick=()=>openShelf('wear');
 $('shopBtn').onclick=()=>{closeShelf();$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
 $('shopBack').onclick=()=>{$('shop').hidden=true;$('home').hidden=false;hero()};
@@ -374,11 +389,11 @@ function cpu(){
   if(thinking||replay||(mode!=='cpu'&&mode!=='demo')||(mode==='cpu'&&S.turn!==1)||moving||S.winner!==null)return;
   thinking=true;const state=S;
   setTimeout(()=>{
-    if(S!==state){thinking=false;return}
+    if(S!==state||S.winner!==null){thinking=false;return}
     const q=plan(),c=S.balls[0],v=Math.min(q.v,S.max);c.x=q.cx;c.y=q.cy;if(needCall())S.call=q.pocket||0;
     const a=Math.atan2(q.y-c.y,q.x-c.x)+(Math.random()+Math.random()-1)*cfg.level*(S.breaking?.3:1.6);
     remoteAim={ux:Math.cos(a),uy:Math.sin(a),pow:v/S.max};
-    setTimeout(()=>{thinking=false;if(S===state){snd(900,v/20);fire(Math.cos(a)*v,Math.sin(a)*v,0)}},900);
+    setTimeout(()=>{thinking=false;if(S===state&&S.winner===null){snd(900,v/20);fire(Math.cos(a)*v,Math.sin(a)*v,0)}},900);
   },700);
 }
 $('joinBtn').onclick=()=>{
@@ -405,24 +420,35 @@ const CLOTH={green:{felt:['#2fae68','#178a4c','#0a5530'],rail:['#063a20','#147a4
   blue:{felt:['#3b8fd9','#1b66ae','#0b3a6b'],rail:['#06223f','#14559a','#3a8ad0'],edge:'#9fd0ff66'},
   emerald:{felt:['#0d6b52','#054636','#02231b'],rail:['#011a13','#06503c','#14806a'],edge:'#6fd8b855'},
   red:{felt:['#c8404a','#9c1f2b','#5a0b14'],rail:['#3a060c','#851824','#c04450'],edge:'#ffb0b866'}};
-let skin={use:'green'}; /* 買った色は skin.blue のように true になる */
+/* フレーム(木枠)。wood=地の色、grain=木目、line=飾り線、cap=角の金具、trim=ポケットの縁、dia=目印 */
+const frame=(wood,grain,o={})=>({wood,grain,edge:'#ffd9a855',gap:'#150a04',trim:'#b8923f',hole:'#24130b',dia:'#f7ead0',...o});
+const FRAMES={
+  'f-classic':frame(['#a96a3e','#4a2210','#5c2d16','#2a1107'],['#1a080355','#e8a86a30']),
+  'f-oak':frame(['#e0ac6a','#bd8245','#c99055','#9a6532'],['#6b3f1a44','#ffe0b040'],{cap:'#1c1c1e',trim:'#3a3a3d',dia:'#2a1a0c'}),
+  'f-ebony':frame(['#2b2320','#120e0c','#1b1513','#060504'],['#00000077','#8a5a3a2e'],{edge:'#c9a45c44',trim:'#a8884a'}),
+  'f-black':frame(['#2c2c30','#0d0d10','#17171a','#050506'],['#0000','#ffffff08'],{sharp:true,edge:'#ffffff14',gap:'#060607',trim:'#2e2e33',hole:'#0b0b0c',dia:'#55555c'}),
+  'f-white':frame(['#ffffff','#e4e3df','#efeee9','#c9c8c3'],['#00000008','#ffffff33'],{sharp:true,line:'#141416',edge:'#fff',gap:'#0c0c0d',trim:'#1a1a1c',hole:'#0c0c0c',dia:'#161618'})
+};
+let skin={use:'green',frame:'f-classic'}; /* 買った色は skin.blue のように true になる */
 try{skin=Object.assign(skin,JSON.parse(localStorage.getItem('billiards-skin')))}catch(e){}
-function paintTable(target,cloth){
+function paintTable(target,cloth,fr){
   const t=target.getContext('2d');t.setTransform(2,0,0,2,0,0);t.clearRect(0,0,880,480);
   const grad=(f,stops)=>{stops.forEach((c,i)=>f.addColorStop(i/(stops.length-1),c));return f};
   const box=(x,y,w,h,r,f)=>{t.fillStyle=f;t.beginPath();t.roundRect(x,y,w,h,r);t.fill()};
-  box(0,0,880,480,14,grad(t.createLinearGradient(0,0,0,480),['#a96a3e','#4a2210','#5c2d16','#2a1107']));
+  box(0,0,880,480,fr.sharp?0:14,grad(t.createLinearGradient(0,0,0,480),fr.wood));
   /* 木目 */
-  t.save();t.beginPath();t.roundRect(0,0,880,480,14);t.clip();
+  t.save();t.beginPath();t.roundRect(0,0,880,480,fr.sharp?0:14);t.clip();
   for(let i=0;i<260;i++){
     const y=Math.random()*480,x=Math.random()*880;
-    t.strokeStyle=i%2?'#1a080355':'#e8a86a30';t.lineWidth=Math.random()*1.5+.3;
+    t.strokeStyle=fr.grain[i%2?0:1];t.lineWidth=Math.random()*1.5+.3;
     t.beginPath();t.moveTo(x,y);t.bezierCurveTo(x+40,y-3,x+90,y+4,x+160,y);t.stroke();
   }
+  if(fr.cap){t.fillStyle=fr.cap;for(const [x,y] of [[0,0],[824,0],[0,424],[824,424],[412,0],[412,456]])t.fillRect(x,y,56,x===412?24:56)}
   t.restore();
-  box(3,3,874,474,12,'#0000');t.strokeStyle='#ffd9a855';t.lineWidth=2;t.stroke();
+  if(fr.line){t.strokeStyle=fr.line;t.lineWidth=3;t.beginPath();t.roundRect(6,6,868,468,fr.sharp?0:10);t.stroke()}
+  box(3,3,874,474,fr.sharp?0:12,'#0000');t.strokeStyle=fr.edge;t.lineWidth=2;t.stroke();
   t.translate(M,M);
-  box(-17,-17,834,434,8,'#150a04');
+  box(-17,-17,834,434,fr.sharp?0:8,fr.gap);
   box(-13,-13,826,426,4,grad(t.createRadialGradient(400,190,20,400,200,470),cloth.felt));
   /* ラシャの質感 */
   const n=document.createElement('canvas');n.width=n.height=128;
@@ -446,25 +472,38 @@ function paintTable(target,cloth){
   }
   t.strokeStyle='#ffffff30';t.beginPath();t.moveTo(200,0);t.lineTo(200,400);t.stroke();
   circle(200,200,2.5,'#fff6',t);circle(580,200,2.5,'#fff6',t);
-  const dia=(x,y)=>poly(t,'#f7ead0',[[x-5,y],[x,y-5],[x+5,y],[x,y+5]]);
+  const dia=(x,y)=>poly(t,fr.dia,[[x-5,y],[x,y-5],[x+5,y],[x,y+5]]);
   for(let i=1;i<8;i++)if(i!==4){dia(i*100,-28);dia(i*100,428)}
   for(let i=1;i<4;i++){dia(-28,i*100);dia(828,i*100)}
   for(const [x,y] of POCKETS){
-    circle(x,y,23,'#b8923f',t);
-    circle(x,y,21,'#24130b',t);
+    circle(x,y,23,fr.trim,t);
+    circle(x,y,21,fr.hole,t);
     circle(x,y,19,grad(t.createRadialGradient(x,y+4,2,x,y,19),['#000','#050403','#1c130d']),t);
   }
   /* 照明 */
-  box(-M,-M,880,480,14,grad(t.createRadialGradient(400,170,60,400,200,540),['#fff6d81c','#0000','#0007']));
+  box(-M,-M,880,480,fr.sharp?0:14,grad(t.createRadialGradient(400,170,60,400,200,540),['#fff6d81c','#0000','#0007']));
 }
-paintTable(table,CLOTH[skin.use]||CLOTH.green);
-/* ショップ:「ビリヤード台」で買い、「コスチューム」で使う台を選ぶ。商品を増やすときは GOODS と CLOTH に足す */
+/* 販売をやめたダークウォールナットは、購入済みなら代金を返す */
+if(skin['f-walnut']){
+  delete skin['f-walnut'];money+=100;
+  try{localStorage.setItem('billiards-money',money);localStorage.setItem('billiards-skin',JSON.stringify(skin))}catch(e){}
+}
+if(!FRAMES[skin.frame])skin.frame='f-classic';
+const repaint=()=>{
+  paintTable(table,CLOTH[skin.use]||CLOTH.green,FRAMES[skin.frame]);
+  $('hero').style.borderRadius=FRAMES[skin.frame].sharp?'0':'';
+};
+repaint();
+const isFrame=id=>id.startsWith('f-');
+/* ショップ:「ボード」で買い、「コスチューム」で使う台を選ぶ。商品を増やすときは GOODS と CLOTH に足す */
 const GOODS=[['blue','青いボード',50],['emerald','ダークエメラルドグリーンのボード',100],['red','赤いボード',150]];
+const FRAME_GOODS=[['f-oak','ナチュラルオーク(黒い角金具)',30],['f-ebony','黒檀(エボニー)',40],['f-black','ブラック',100],['f-white','ホワイト×黒ライン',50]];
 const slideCache={};
 function slide(id){
   let el=slideCache[id];
   if(!el){
-    el=slideCache[id]=document.createElement('canvas');el.className='slide';el.width=1760;el.height=960;paintTable(el,CLOTH[id]);
+    el=slideCache[id]=document.createElement('canvas');el.className='slide';el.width=1760;el.height=960;paintTable(el,CLOTH[isFrame(id)?skin.use:id],FRAMES[isFrame(id)?id:skin.frame]);
+    el.style.borderRadius=FRAMES[isFrame(id)?id:skin.frame].sharp?'0':'';
     el.onclick=()=>{if(!dragMoved)turnTo(Math.round(turn)+wrap(items.findIndex(g=>g[0]===id)-Math.round(turn)))};
   }
   return el;
@@ -488,12 +527,13 @@ function showItem(){
   if($('shelf').hidden)return;
   const [id,name,price]=current(),b=$('itemBtn');
   $('itemName').textContent=name;
-  if(tab==='buy'){
+  if(tab!=='wear'){
     b.textContent=skin[id]?'購入済み':price+'$で購入';b.disabled=!!skin[id]||money<price;
     $('itemNote').textContent=skin[id]?'「コスチューム」で使えます':money<price?'あと'+(price-money)+'$必要です':'';
   }else{
-    b.textContent=skin.use===id?'使用中':'この台を使う';b.disabled=skin.use===id;
-    $('itemNote').textContent=items.length<2?'「ビリヤード台」で買うと増えます':'';
+    const used=(isFrame(id)?skin.frame:skin.use)===id;
+    b.textContent=used?'使用中':isFrame(id)?'このフレームを使う':'このボードを使う';b.disabled=used;
+    $('itemNote').textContent=isFrame(id)?'フレーム':'ボード';
   }
 }
 function turnTo(target){
@@ -507,27 +547,70 @@ function turnTo(target){
   anim=requestAnimationFrame(go);
 }
 const turnBy=d=>{if(items.length>1)turnTo(Math.round(turn)+d)};
+const BOARD_LIST=[['green','緑のボード'],...GOODS],FRAME_LIST=[['f-classic','クラシック木枠'],...FRAME_GOODS];
+const owned=id=>id==='green'||id==='f-classic'||!!skin[id];
+let tryOn={},part=null; /* part: 開いている項目。null は項目の一覧 */
+const saveSkin=()=>{try{localStorage.setItem('billiards-skin',JSON.stringify(skin))}catch(e){}};
+const SHORT={green:'グリーン',blue:'ブルー',emerald:'エメラルド',red:'レッド','f-classic':'クラシック','f-oak':'オーク','f-ebony':'黒檀','f-black':'ブラック','f-white':'ホワイト'};
+const PARTS={use:['ボード',BOARD_LIST],frame:['フレーム',FRAME_LIST]};
+const colorOf=(key,id)=>key==='use'?CLOTH[id].felt[1]:FRAMES[id].wood[id==='f-white'?0:1];
+function row(key,id,label,value,on,click){
+  const b=document.createElement('button');
+  b.className='row'+(on?' on':'');
+  b.innerHTML='<i></i><span></span><small></small>';
+  b.children[0].style.background=colorOf(key,id);
+  b.children[1].textContent=label;b.children[2].textContent=value;
+  b.onclick=click;
+  return b;
+}
+function dress(){
+  const pv=$('preview'),fr=FRAMES[tryOn.frame];
+  paintTable(pv,CLOTH[tryOn.use],fr);pv.style.borderRadius=fr.sharp?'0':'';
+  $('look').textContent=SHORT[tryOn.use]+' / '+SHORT[tryOn.frame];
+  $('trying').hidden=owned(tryOn.use)&&owned(tryOn.frame);
+  $('atitle').textContent=part?'‹ '+PARTS[part][0]:'カスタマイズ';
+  $('atitle').className=part?'back':'';
+  $('rows').replaceChildren(...(part
+    ?PARTS[part][1].map(([id])=>{
+      const on=tryOn[part]===id;
+      return row(part,id,SHORT[id],!owned(id)?'未入手':on?'✓':'',on,()=>{tryOn[part]=id;if(owned(id)){skin[part]=id;saveSkin();repaint()}dress()});
+    })
+    :Object.entries(PARTS).map(([key,[name]])=>row(key,tryOn[key],name,SHORT[tryOn[key]]+'  ›',false,()=>{part=key;dress()}))));
+  $('toShop').hidden=!part||owned(tryOn[part]);
+  $('money').textContent='';
+}
+$('atitle').onclick=()=>{if(part){part=null;dress()}};
+/* 未入手の色はショップの同じ商品へ移動する */
+$('toShop').onclick=()=>{
+  const id=tryOn[part];
+  openShelf(part==='use'?'buy':'frame');
+  turn=items.findIndex(g=>g[0]===id);renderShelf();
+};
 function openShelf(name){
   cancelAnimationFrame(anim);tab=name;
-  items=tab==='buy'?GOODS:[['green','緑のボード'],...GOODS.filter(g=>skin[g[0]])];
+  for(const k in slideCache)delete slideCache[k]; /* 組み合わせが変わるので描き直す */
+  items=tab==='buy'?GOODS:tab==='frame'?FRAME_GOODS:[['green','緑のボード'],...GOODS.filter(g=>skin[g[0]]),['f-classic','クラシック木枠'],...FRAME_GOODS.filter(g=>skin[g[0]])];
   turn=tab==='wear'?Math.max(0,items.findIndex(g=>g[0]===skin.use)):0;
+  $('dress').hidden=name!=='wear';
+  for(const [t,v] of [['tableTab','buy'],['frameTab','frame'],['wearTab','wear']])$(t).classList.toggle('on',v===tab);
+  if(name==='wear'){$('shelf').hidden=true;tryOn={use:skin.use,frame:skin.frame};part=null;return dress()}
   $('ring').replaceChildren(...items.map(g=>slide(g[0])));
   $('shelf').hidden=false;$('prev').hidden=$('next').hidden=items.length<2;
-  for(const [t,v] of [['tableTab','buy'],['wearTab','wear']])$(t).classList.toggle('on',v===tab);
+  for(const [t,v] of [['tableTab','buy'],['frameTab','frame'],['wearTab','wear']])$(t).classList.toggle('on',v===tab);
   renderShelf();
 }
 function closeShelf(){
-  cancelAnimationFrame(anim);$('shelf').hidden=true;
-  for(const t of ['tableTab','wearTab'])$(t).classList.remove('on');
+  cancelAnimationFrame(anim);$('shelf').hidden=true;$('dress').hidden=true;
+  for(const t of ['tableTab','frameTab','wearTab'])$(t).classList.remove('on');
   showItem();
 }
 $('itemBtn').onclick=()=>{
   const [id,,price]=current();
-  if(tab==='buy'){
+  if(tab!=='wear'){
     if(skin[id]||money<price)return;
     money-=price;skin[id]=true;
     try{localStorage.setItem('billiards-money',money)}catch(e){}
-  }else{skin.use=id;paintTable(table,CLOTH[id])}
+  }else{skin[isFrame(id)?'frame':'use']=id;repaint()}
   try{localStorage.setItem('billiards-skin',JSON.stringify(skin))}catch(e){}
   showItem();
 };
