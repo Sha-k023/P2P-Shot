@@ -263,6 +263,8 @@ function tick(){
     drag=null;pow=0;send({t:'new',s:S});
   }
 }
+let money=0;
+try{money=+localStorage.getItem('billiards-money')||0}catch(e){}
 let stats={};
 try{stats=JSON.parse(localStorage.getItem('billiards-stats'))||{}}catch(e){}
 function showStats(){
@@ -273,7 +275,9 @@ function record(){
   if(replay||S.winner===null||S.rec||(mode!=='net'&&mode!=='cpu'))return;
   S.rec=true;
   const k=mode==='cpu'?'cpu'+cfg.level:'net';
-  (stats[k]=stats[k]||[0,0])[S.winner===(mode==='cpu'?0:me)?0:1]++;
+  const won=S.winner===(mode==='cpu'?0:me);
+  (stats[k]=stats[k]||[0,0])[won?0:1]++;
+  if(won){money+=10;try{localStorage.setItem('billiards-money',money)}catch(e){}}
   try{localStorage.setItem('billiards-stats',JSON.stringify(stats))}catch(e){}
 }
 showStats();
@@ -320,7 +324,7 @@ for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
   $('pass').value=Math.random().toString(36).slice(2,6).padEnd(4,'X').toUpperCase();
   panel(true);rows();
 };
-$('shopBtn').onclick=()=>{$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
+$('shopBtn').onclick=()=>{$('money').textContent='所持金:'+money+'$';$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
 $('shopBack').onclick=()=>{$('shop').hidden=true;$('home').hidden=false;hero()};
 $('back').onclick=()=>{if(peer)peer.destroy();peer=null;$('code').textContent='';say('');panel(false)};
 $('go').onclick=()=>{
