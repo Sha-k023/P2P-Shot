@@ -8,7 +8,7 @@ let S,me=0,mode=null,conn=null,peer=null,moving=false,shot=null,drag=null,remote
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newState(game=8){
   const balls=[{n:0,x:200,y:200,vx:0,vy:0,out:false}],jit=()=>(Math.random()-.5)*.8;
-  const rx=580+(Math.random()-.5)*40,ry=200+(Math.random()-.5)*30; /* ラック全体の位置:左右±20、上下±15 */
+  const rx=580+(Math.random()-.5)*120,ry=200; /* ラックの位置は左右だけ±60変える */
   const add=(n,row,off)=>balls.push({n,x:rx+row*19.15+jit(),y:ry+off*22.1+jit(),vx:0,vy:0,out:false});
   if(game===9){ /* 先頭は1番、中央は9番 */
     const o=shuffle([2,3,4,5,6,7,8]);o.unshift(1);o.splice(4,0,9);
@@ -599,10 +599,10 @@ function hero(){
   t.scale(w/880,w/880);t.imageSmoothingQuality='high';
   t.drawImage(table,0,0,880,480);
   t.translate(M,M);
-  const cue=heroBalls[0],ang=Math.atan2(212-cue.y,555-cue.x),ux=Math.cos(ang),uy=Math.sin(ang);
+  const cue=heroBalls[0],ang=Math.atan2(heroBalls[1].y-cue.y,heroBalls[1].x-cue.x),ux=Math.cos(ang),uy=Math.sin(ang);
   /* 狙い線 */
   t.setLineDash([6,7]);t.strokeStyle='#ffffff88';t.lineWidth=1.5;
-  t.beginPath();t.moveTo(cue.x+ux*R,cue.y+uy*R);t.lineTo(560,212);t.stroke();t.setLineDash([]);
+  t.beginPath();t.moveTo(cue.x+ux*R,cue.y+uy*R);t.lineTo(heroBalls[1].x-ux*2*R,heroBalls[1].y-uy*2*R);t.stroke();t.setLineDash([]);
   /* 球と影 */
   for(const b of heroBalls){
     const s=t.createRadialGradient(b.x+2,b.y+4,3,b.x+2,b.y+4,R+7);
