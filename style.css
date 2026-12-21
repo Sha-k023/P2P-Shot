@@ -39,10 +39,10 @@ header h1{font-size:clamp(2.4rem,7vw,4.2rem);line-height:1;margin:0;letter-spaci
 .item b{display:block;font-size:1.3rem}.item small{opacity:.6}.item:hover i{rotate:25deg}.item:hover b{color:var(--brass)}
 .join{display:flex;gap:8px;margin-top:16px}.join input{flex:1;min-width:0;border-width:1px}
 #record{font-size:.8rem;opacity:.6;margin-top:8px}#status,#pmsg{margin-top:8px;color:var(--brass);min-height:1.2em}
-#shop{display:flex;flex-direction:column;min-height:calc(100dvh - 32px)}
-#shop header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}#shopBack{justify-self:start}
-#money{justify-self:end;color:var(--brass)}
-#shop h2{margin:0;font-family:"Shippori Mincho",serif;color:var(--brass);letter-spacing:.08em}
+#shop,#costume{display:flex;flex-direction:column;min-height:calc(100dvh - 32px)}
+:is(#shop,#costume) header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}:is(#shopBack,#costumeBack){justify-self:start}
+:is(#money,#money2){justify-self:end;color:var(--brass)}
+:is(#shop,#costume) h2{margin:0;font-family:"Shippori Mincho",serif;color:var(--brass);letter-spacing:.08em}
 #shop p{margin:auto;opacity:.7}
 #panel{position:fixed;inset:0;background:#000a;backdrop-filter:blur(6px);display:grid;place-items:center;padding:12px;z-index:5}
 :root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11' numOctaves='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.2' lighting-color='white'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");--leather:radial-gradient(ellipse at 30% 0,#ffffff14,#0000 60%),var(--grain)}
@@ -86,3 +86,37 @@ header p{margin:4px 0}
 #hero{width:min(100%,max(200px,calc((100dvh - 270px)*1.833)))}
 #record,#status{text-align:center}
 @media (max-width:720px){#hero{width:100%}}
+/* ショップのヘッダー */
+:is(#shop,#costume) header{position:sticky;top:0;margin:-16px calc(50% - 50vw) 0;padding:10px 20px;background:linear-gradient(#39433f,#171c1a);border-bottom:2px solid var(--brass);box-shadow:0 6px 16px #0009}
+:is(#money,#money2){padding:6px 14px;border-radius:999px;background:#0007;border:1px solid #e0b15a88}
+/* ヘッダーを木目に(台の木枠と同じ色合い) */
+:is(#shop,#costume) header{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2560' height='80'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .16' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .03 0 0 0 0 0 3.5 0 0 0 -1.4'/%3E%3C/filter%3E%3Crect width='2560' height='80' filter='url(%23w)'/%3E%3C/svg%3E"),linear-gradient(#a96a3e,#6b361a 45%,#4a2210);border-bottom:3px solid #2a1107;box-shadow:inset 0 2px 1px #ffd9a866,inset 0 -3px 6px #0007,0 6px 16px #0009}
+:is(#shop,#costume) h2{color:#ffe7b0;text-shadow:0 2px 2px #000c}
+/* シックな仕上げ:濃いウォールナット、控えめな木目、細い真鍮の線 */
+:is(#shop,#costume) header{background-image:linear-gradient(#140b07b8,#0b0604d9),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2560' height='80'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .14' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.5 0 0 0 -1.4'/%3E%3C/filter%3E%3Crect width='2560' height='80' filter='url(%23w)'/%3E%3C/svg%3E"),linear-gradient(#7a4a2c,#4a2a18);padding-block:14px;border-bottom:1px solid #b8975a99;box-shadow:inset 0 -4px 0 #0b0604,inset 0 -5px 0 #b8975a40,0 10px 28px #000a}
+:is(#shop,#costume) h2{font-size:1.25rem;font-weight:500;letter-spacing:.35em;padding-left:.35em;color:#d9c292;text-shadow:0 1px 2px #000}
+:is(#shopBack,#costumeBack),:is(#money,#money2){background:none;box-shadow:none;border:1px solid #b8975a66;border-radius:2px;color:#d9c292;font:500 .85rem "Shippori Mincho",serif;letter-spacing:.08em;padding:7px 14px}
+:is(#shopBack,#costumeBack):hover{background:#b8975a22}
+/* ヘッダーの項目とコスチューム画面 */
+:is(#shop,#costume) header nav{grid-column:1/4;display:flex;justify-content:center;margin-top:8px}
+:is(#tableTab,#wearTab){background:none;box-shadow:none;border:0;border-bottom:1px solid #b8975a;border-radius:0;color:#d9c292;font:500 .9rem "Shippori Mincho",serif;letter-spacing:.2em;padding:4px 10px}
+:is(#tableTab,#wearTab):hover{background:#b8975a22}
+/* ヘッダーは1段:ショップの文字の隣に項目を置く */
+#shop header .title{display:flex;align-items:center;gap:18px;white-space:nowrap}
+#shop header{padding-block:8px}
+:is(#tableTab,#wearTab){letter-spacing:.1em}
+@media (max-width:480px){#shop header{padding-inline:8px}#shop header .title{gap:8px}#shop h2{font-size:1rem;letter-spacing:.05em;padding-left:0}#shopBack,#money,:is(#tableTab,#wearTab){font-size:.75rem;padding-inline:6px;letter-spacing:0}}
+/* 商品は奥行きのある輪に並べ、回して選ぶ */
+:is(#tableTab,#wearTab).on{color:#fff3d0;border-bottom-width:3px}
+.shelf{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:8px}
+.car{position:relative;width:100vw;perspective:1900px;padding:2rem 0 2.5rem;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}
+.car:active{cursor:grabbing}
+.ring{position:relative;width:min(38rem,70vw,max(240px,(100dvh - 300px)*1.833));margin:0 auto;aspect-ratio:880/480;transform-style:preserve-3d}
+.slide{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;touch-action:pan-y;box-shadow:0 26px 50px -20px #000;will-change:transform,opacity}
+.arrow{position:absolute;top:50%;translate:0 -50%;z-index:101;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #b8975a88;background:#0d0907cc;color:#d9c292;font-size:1.5rem;line-height:1}
+#prev{left:13%}#next{right:13%}
+#itemName{font-size:1.2rem}
+#itemBtn{width:min(320px,100%)}#itemBtn:disabled{opacity:.45;cursor:default}
+#itemNote{min-height:1.2em;opacity:.75}
+@media (max-width:600px){#shop h2{display:none}#prev{left:3%}#next{right:3%}}
