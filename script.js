@@ -320,6 +320,8 @@ for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
   $('pass').value=Math.random().toString(36).slice(2,6).padEnd(4,'X').toUpperCase();
   panel(true);rows();
 };
+$('shopBtn').onclick=()=>{$('shop').hidden=false};
+$('shopBack').onclick=()=>{$('shop').hidden=true};
 $('back').onclick=()=>{if(peer)peer.destroy();peer=null;$('code').textContent='';say('');panel(false)};
 $('go').onclick=()=>{
   cfg.game=+val('game');cfg.tmode=val('tmode');cfg.limit=cfg.tmode==='total'?+val('min'):+val('sec');cfg.call=!!val('call');cfg.level=+val('level');cfg.max=+val('cue');
@@ -636,7 +638,7 @@ function demoTick(){
     if(S.winner!==null&&!moving){endAt=endAt||now+3500;if(now>endAt){endAt=0;startDemo()}}
     return;
   }
-  if(mode||peer||!$('panel').hidden||document.body.classList.contains('playing')||document.hidden){idleAt=now+4000;return}
+  if(mode||peer||!$('panel').hidden||!$('shop').hidden||document.body.classList.contains('playing')||document.hidden){idleAt=now+4000;return}
   if(now>idleAt)startDemo();
 }
 addEventListener('pointerdown',()=>{if(mode==='demo')stopDemo()},true);
