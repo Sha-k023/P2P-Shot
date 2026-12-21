@@ -39,7 +39,8 @@ header h1{font-size:clamp(2.4rem,7vw,4.2rem);line-height:1;margin:0;letter-spaci
 .item b{display:block;font-size:1.3rem}.item small{opacity:.6}.item:hover i{rotate:25deg}.item:hover b{color:var(--brass)}
 .join{display:flex;gap:8px;margin-top:16px}.join input{flex:1;min-width:0;border-width:1px}
 #record{font-size:.8rem;opacity:.6;margin-top:8px}#status,#pmsg{margin-top:8px;color:var(--brass);min-height:1.2em}
-#panel{position:fixed;inset:0;background:#000a;backdrop-filter:blur(6px);display:grid;place-items:center;padding:12px;z-index:5}
+#shop p{text-align:center;padding:32px 0;margin:0}#shop .foot button{flex:1}
+#panel,#shop{position:fixed;inset:0;background:#000a;backdrop-filter:blur(6px);display:grid;place-items:center;padding:12px;z-index:5}
 :root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11' numOctaves='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.2' lighting-color='white'%3E%3CfeDistantLight azimuth='235' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");--leather:radial-gradient(ellipse at 30% 0,#ffffff14,#0000 60%),var(--grain)}
 .sheet,.item,#result{background-color:#4a2a20;background-image:var(--leather);background-blend-mode:normal,multiply;color:#f3e6c8;outline:1.5px dashed #c9a45c99;outline-offset:-8px}
 .sheet{width:min(520px,100%);box-sizing:border-box;max-height:100%;overflow:auto;padding:24px 30px;border-radius:22px;border:1px solid #000;outline-offset:-11px;box-shadow:0 0 0 2px #8d6b2f,0 30px 70px #000d,inset 0 2px 3px #fff2,inset 0 0 60px #000a;font-family:"Shippori Mincho",serif}
@@ -75,4 +76,5 @@ header p{margin:4px 0}
 .item i{width:clamp(34px,6.5dvh,52px);height:clamp(34px,6.5dvh,52px)}
 .item b{font-size:clamp(1rem,2.6dvh,1.3rem)}
 .join{margin-top:clamp(6px,1.5dvh,16px)}
-@media (max-width:720px){#home{align-content:center}#hero{width:min(100%,max(180px,calc((100dvh - 430px)*1.833)))}}
+@media (max-width:720px){#home{align-content:center}#hero{width:min(100%,max(180px,calc((100dvh - 500px)*1.833)))}}
+@media (max-width:720px){#home{height:auto;min-height:calc(100dvh - 32px)}}
