@@ -4,13 +4,20 @@ const POCKETS=[[0,0],[400,-4],[800,0],[0,400],[400,404],[800,400]];
 const COLORS=['#f8f5ea','#f7c200','#1152c4','#d3251d','#5b2a92','#f0690c','#0b7d45','#82202a','#161616'];
 let S,me=0,mode=null,conn=null,peer=null,moving=false,shot=null,drag=null,remoteAim=null,lastSend=0;
 
+/* ラックは毎回、並び順とすき間を少し変える。作った側の状態を送るので両端末で一致する */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newState(game=8){
-  const balls=[{n:0,x:200,y:200,vx:0,vy:0,out:false}];
-  const add=(n,row,off)=>balls.push({n,x:580+row*19.15,y:200+off*22.1,vx:0,vy:0,out:false});
-  if(game===9)[[1,0,0],[2,1,-.5],[3,1,.5],[4,2,-1],[9,2,0],[5,2,1],[6,3,-.5],[7,3,.5],[8,4,0]].forEach(a=>add(...a));
-  else{
-    const order=[1,9,2,10,8,3,11,4,12,5,6,13,14,7,15];let k=0;
-    for(let row=0;row<5;row++)for(let i=0;i<=row;i++)add(order[k++],row,i-row/2);
+  const balls=[{n:0,x:200,y:200,vx:0,vy:0,out:false}],jit=()=>(Math.random()-.5)*.8;
+  const add=(n,row,off)=>balls.push({n,x:580+row*19.15+jit(),y:200+off*22.1+jit(),vx:0,vy:0,out:false});
+  if(game===9){ /* 先頭は1番、中央は9番 */
+    const o=shuffle([2,3,4,5,6,7,8]);o.unshift(1);o.splice(4,0,9);
+    [[0,0],[1,-.5],[1,.5],[2,-1],[2,0],[2,1],[3,-.5],[3,.5],[4,0]].forEach((p,i)=>add(o[i],...p));
+  }else{ /* 8番は中央、奥の両角はソリッドとストライプを1個ずつ */
+    const so=shuffle([1,2,3,4,5,6,7]),st=shuffle([9,10,11,12,13,14,15]);
+    const corner=shuffle([so.pop(),st.pop()]),o=shuffle([...so,...st]);
+    o.splice(4,0,8);o.splice(10,0,corner[0]);o.push(corner[1]);
+    let k=0;
+    for(let row=0;row<5;row++)for(let i=0;i<=row;i++)add(o[k++],row,i-row/2);
   }
   return{game,balls,turn:0,group:[null,null],inHand:false,winner:null,breaking:true,note:'ブレイクショット'};
 }
@@ -351,7 +358,7 @@ function plan(){
     if(!best||score>best.score)best={score,pocket:POCKETS.findIndex(q=>q[0]===px&&q[1]===py),cx,cy,x:gx,y:gy,v:Math.min(17,6+(d1+d2/cut)/70)};
   }
   if(!best){const b=targets[0];best={cx:c.x,cy:c.y,x:b.x,y:b.y,v:11}}
-  if(S.breaking)best={cx:c.x,cy:c.y,x:580,y:200,v:S.max*.95};
+  if(S.breaking)best={cx:c.x,cy:c.y,x:580,y:200+(Math.random()-.5)*16,v:S.max*(.88+Math.random()*.12)};
   return best;
 }
 function cpu(){
