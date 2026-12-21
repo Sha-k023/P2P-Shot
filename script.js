@@ -8,7 +8,8 @@ let S,me=0,mode=null,conn=null,peer=null,moving=false,shot=null,drag=null,remote
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function newState(game=8){
   const balls=[{n:0,x:200,y:200,vx:0,vy:0,out:false}],jit=()=>(Math.random()-.5)*.8;
-  const add=(n,row,off)=>balls.push({n,x:580+row*19.15+jit(),y:200+off*22.1+jit(),vx:0,vy:0,out:false});
+  const rx=580+(Math.random()-.5)*40,ry=200+(Math.random()-.5)*30; /* ラック全体の位置:左右±20、上下±15 */
+  const add=(n,row,off)=>balls.push({n,x:rx+row*19.15+jit(),y:ry+off*22.1+jit(),vx:0,vy:0,out:false});
   if(game===9){ /* 先頭は1番、中央は9番 */
     const o=shuffle([2,3,4,5,6,7,8]);o.unshift(1);o.splice(4,0,9);
     [[0,0],[1,-.5],[1,.5],[2,-1],[2,0],[2,1],[3,-.5],[3,.5],[4,0]].forEach((p,i)=>add(o[i],...p));
@@ -358,7 +359,7 @@ function plan(){
     if(!best||score>best.score)best={score,pocket:POCKETS.findIndex(q=>q[0]===px&&q[1]===py),cx,cy,x:gx,y:gy,v:Math.min(17,6+(d1+d2/cut)/70)};
   }
   if(!best){const b=targets[0];best={cx:c.x,cy:c.y,x:b.x,y:b.y,v:11}}
-  if(S.breaking)best={cx:c.x,cy:c.y,x:580,y:200+(Math.random()-.5)*16,v:S.max*(.88+Math.random()*.12)};
+  if(S.breaking)best={cx:c.x,cy:c.y,x:S.balls[1].x,y:S.balls[1].y+(Math.random()-.5)*16,v:S.max*(.88+Math.random()*.12)};
   return best;
 }
 function cpu(){
