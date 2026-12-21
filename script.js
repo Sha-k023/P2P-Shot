@@ -320,8 +320,8 @@ for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{
   $('pass').value=Math.random().toString(36).slice(2,6).padEnd(4,'X').toUpperCase();
   panel(true);rows();
 };
-$('shopBtn').onclick=()=>{$('shop').hidden=false};
-$('shopBack').onclick=()=>{$('shop').hidden=true};
+$('shopBtn').onclick=()=>{$('shop').hidden=false;$('home').hidden=true;scrollTo(0,0)};
+$('shopBack').onclick=()=>{$('shop').hidden=true;$('home').hidden=false;hero()};
 $('back').onclick=()=>{if(peer)peer.destroy();peer=null;$('code').textContent='';say('');panel(false)};
 $('go').onclick=()=>{
   cfg.game=+val('game');cfg.tmode=val('tmode');cfg.limit=cfg.tmode==='total'?+val('min'):+val('sec');cfg.call=!!val('call');cfg.level=+val('level');cfg.max=+val('cue');
